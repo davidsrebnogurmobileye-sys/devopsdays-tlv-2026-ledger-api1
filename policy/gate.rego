@@ -52,3 +52,19 @@ deny contains "security-scan evidence reports critical vulnerabilities" if {
 	some e in ev("security-scan")
 	e.predicate.critical > 0
 }
+
+# Rule 6: PROD - no release-approval evidence
+required_role := "Release Manager"
+
+deny contains "no verified release-approval evidence" if {
+	input.stage == "PROD"
+	count(ev("release-approval")) == 0
+}
+
+# Rule 7: PROD - no approval by Release Manager
+deny contains msg if {
+	input.stage == "PROD"
+	count(ev("release-approval")) > 0
+	count([a | some a in ev("release-approval"); a.predicate.role == required_role]) == 0
+	msg := sprintf("no release-approval by a Release Manager (found roles: %v)", [[a.predicate.role | some a in ev("release-approval")]])
+}
